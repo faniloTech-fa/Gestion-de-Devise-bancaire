@@ -1,0 +1,31 @@
+//Importation des modules 
+const express = require("express");
+const cors = require("cors");
+const app = express();
+
+//Middleware
+app.use(cors());
+app.use(express.json());
+
+//Importation des routes 
+const deviseRoute = require("./routes/deviseRoute");
+const tauxRoute = require("./routes/tauxRoute");
+const transactionRoute = require("./routes/transactionRoute");
+const utilsateurRoute = require("./routes/utilisateurRoute");
+const bodyParser = require("body-parser");
+
+// Middleware pour traiter le corps de la requête
+app.use(bodyParser.json());
+
+//Utilisation des routes 
+app.use("/devise/", deviseRoute);
+app.use("/taux/", tauxRoute);
+app.use("/transaction/", transactionRoute);
+app.use("/utilisateur/", utilsateurRoute);
+
+
+//Demmarage de l'application 
+const PORT = 2000 ;
+app.listen(PORT, () => {
+    console.info(`Serveur demarrer sur http://localhost:${PORT}/premierRoute/`);
+});

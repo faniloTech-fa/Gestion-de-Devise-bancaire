@@ -18,7 +18,6 @@ const getUtilisateur = (requette, reponse) => {
 // Création d’un utilisateur
 const createUtilisateur = async (requette, reponse) => {
   const { nom, email, motDePasse, role } = requette.body;
-
   const motDePasseHache = await bcrypt.hash(motDePasse, 10);
 
   // Vérifier si l'email existe déjà
@@ -84,32 +83,46 @@ const getUtilisateurById = (requette, reponse) => {
 };
 
 //Modifier un utilisateur
-const updateUtilisateur = (requette, reponse) => {
+const updateUtilisateur = async (requette, reponse) => {
   const id = requette.params.id;
   const { nom, email, motDePasse, role } = requette.body;
 
-  const sql = `
-    UPDATE utilisateur
-    SET nom = ?, email = ?, motDePasse = ?, role = ?
-    WHERE id = ?
-  `;
+  try {
+    // Hachage du mot de passe
+    const motDePasseHache = await bcrypt.hash(motDePasse, 10);
 
-  db.query(sql, [nom, email, motDePasse, role, id], (erreur, resultat) => {
-    if (erreur) {
-      console.error("Erreur lors de la mise à jour de l'utilisateur :", erreur);
-      return reponse.status(500).json({ error: "Erreur serveur." });
-    }
+    const sql = `
+      UPDATE utilisateur
+      SET nom = ?, email = ?, motDePasse = ?, role = ?
+      WHERE id = ?
+    `;
 
-    if (resultat.affectedRows === 0) {
-      return reponse.status(404).json({ error: "Utilisateur non trouvé." });
-    }
+    db.query(
+      sql,
+      [nom, email, motDePasseHache, role, id],
+      (erreur, resultat) => {
+        if (erreur) {
+          console.error(
+            "Erreur lors de la mise à jour de l'utilisateur :",
+            erreur
+          );
+          return reponse.status(500).json({ error: "Erreur serveur." });
+        }
 
-    reponse
-      .status(200)
-      .json({ message: "Utilisateur mis à jour avec succès." });
-  });
+        if (resultat.affectedRows === 0) {
+          return reponse.status(404).json({ error: "Utilisateur non trouvé." });
+        }
+
+        reponse
+          .status(200)
+          .json({ message: "Utilisateur mis à jour avec succès." });
+      }
+    );
+  } catch (err) {
+    console.error("Erreur lors du hachage du mot de passe :", err);
+    return reponse.status(500).json({ error: "Erreur de hachage." });
+  }
 };
-
 //Recherche d'utilisateurs
 const searchUtilisateurs = (requette, reponse) => {
   const { nom, email, role } = requette.query;
@@ -203,6 +216,12 @@ const login = (req, res) => {
   });
 };
 
+// Déconnexion d'un utilisateur
+const logout = (req, res) => {
+  res.status(200).json({ message: "Déconnexion réussie." });
+};
+
+
 //Exportation
 module.exports = {
   getUtilisateur,
@@ -212,4 +231,5 @@ module.exports = {
   login,
   searchUtilisateurs,
   supprimerUtilisateur,
+  logout,
 };

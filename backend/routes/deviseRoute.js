@@ -7,6 +7,7 @@ const deviseController = require("../controllers/deviseController");
 
 router.get("/liste", deviseController.getDevise);
 router.post("/ajouter" , deviseController.ajouterDevise);
+router.post("/ajouterParAPI", deviseController.ajouterDevisesDepuisAPI);
 router.put("/modifier/:id" , deviseController.modifierDevise);
 router.delete("/supprimer/:id" , deviseController.supprimerDevise);
 router.get("/rechercher", deviseController.rechercherDevise);

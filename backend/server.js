@@ -13,6 +13,8 @@ const tauxRoute = require("./routes/tauxRoute");
 const transactionRoute = require("./routes/transactionRoute");
 const utilsateurRoute = require("./routes/utilisateurRoute");
 const bodyParser = require("body-parser");
+const { ajouterDevisesDepuisAPI } = require("./controllers/deviseController");
+const { ajouterTauxDepuisAPI } = require("./controllers/tauxController");
 
 // Middleware pour traiter le corps de la requête
 app.use(bodyParser.json());
@@ -23,6 +25,11 @@ app.use("/taux/", tauxRoute);
 app.use("/transaction/", transactionRoute);
 app.use("/utilisateur/", utilsateurRoute);
 
+ajouterDevisesDepuisAPI({ body: {} }, {
+  status: () => ({ json: console.log }),
+}); // appel simulé sans requête HTTP
+
+ajouterTauxDepuisAPI(); // nouvelle fonction pour les taux
 
 //Demmarage de l'application 
 const PORT = 2000 ;

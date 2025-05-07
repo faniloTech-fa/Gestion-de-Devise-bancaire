@@ -7,6 +7,7 @@ const tauxController = require("../controllers/tauxController");
 
 router.get("/liste", tauxController.getTaux);
 router.post("/ajouter/:deviseId", tauxController.ajouterTaux);
+router.post("/ajouterParAPI", tauxController.ajouterTauxDepuisAPI);
 router.put("/modifier/:id",tauxController.modifierTaux);
 router.delete("/supprimer/:id",tauxController.supprimerTaux);
 router.get("/rechercher", tauxController.rechercherTauxParDate);

@@ -1,12 +1,15 @@
 const jwt = require("jsonwebtoken");
 
 function verifierToken(req, res, next) {
-  const token = req.headers.authorization?.split(" ")[1];
-  if (!token) {
-    return res.status(401).json({ error: "Token non fourni." });
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "Token non fourni ou mal formé." });
   }
 
-  jwt.verify(token, "votre_clé_secrète", (err, utilisateur) => {
+  const token = authHeader.split(" ")[1];
+
+  jwt.verify(token, "monSuperSecret123!", (err, utilisateur) => { // même clé ici
     if (err) {
       return res.status(403).json({ error: "Token invalide." });
     }
@@ -15,5 +18,4 @@ function verifierToken(req, res, next) {
     next();
   });
 }
-
 module.exports = verifierToken;

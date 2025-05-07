@@ -1,5 +1,6 @@
 //Importation de la base de donnée 
 const db = require("../base/baseDevice");
+const axios = require("axios");
 
 //Récuperer les dévises
 const getDevise = (requette,reponse) => {
@@ -13,6 +14,48 @@ const getDevise = (requette,reponse) => {
         reponse.status(200).json({ devises : resultat })
     });
 };
+
+
+//Ajouter les devises depuis l'API
+const ajouterDevisesDepuisAPI = async (req, res) => {
+  const apiKey = "86E46058F8A835CCCCBE91FE";
+  const url = `https://v6.exchangerate-api.com/v6/${apiKey}/codes`;
+
+  try {
+    const response = await axios.get(url);
+    const devises = response.data.supported_codes; // [["USD", "United States Dollar"], ["EUR", "Euro"], ...]
+
+    let insertCount = 0;
+
+    for (const [codeISO, nom] of devises) {
+      // Vérifier si la devise existe déjà
+      const checkSQL = "SELECT * FROM devise WHERE codeISO = ?";
+      const [rows] = await db.promise().query(checkSQL, [codeISO]);
+
+      if (rows.length === 0) {
+        const symbole = codeISO; // Par défaut, le symbole = codeISO (tu pourras mettre à jour plus tard)
+        const paysOuzone = ""; // Tu peux laisser vide ou ajouter manuellement après
+
+        const sqlInsert =
+          "INSERT INTO devise (codeISO, nom, symbole, paysOuzone) VALUES (?, ?, ?, ?)";
+        await db
+          .promise()
+          .query(sqlInsert, [codeISO, nom, symbole, paysOuzone]);
+        insertCount++;
+      }
+    }
+
+    res.status(201).json({
+      message: `${insertCount} devises ajoutées depuis l'API.`,
+    });
+  } catch (error) {
+    console.error("Erreur lors de l'ajout des devises depuis l'API :", error);
+    res.status(500).json({
+      error: "Impossible de récupérer les devises depuis l'API.",
+    });
+  }
+};
+
 
 //Ajouter les devises 
 const ajouterDevise = (requette, reponse) => {
@@ -126,5 +169,6 @@ module.exports = {
   supprimerDevise,
   rechercherDevise,
   getDeviseParId,
-  getDeviseParPays
+  getDeviseParPays,
+  ajouterDevisesDepuisAPI,
 };

@@ -1,5 +1,6 @@
 //Importation de la base de donnée
 const db = require("../base/baseDevice");
+const axios = require("axios");
 
 //Récuperer les taux 
 const getTaux = (requette, reponse) => {
@@ -12,6 +13,58 @@ const getTaux = (requette, reponse) => {
     }
     reponse.status(200).json({ taux: resultat });
   });
+};
+
+// Fonction pour ajouter automatiquement les taux
+const ajouterTauxDepuisAPI = async () => {
+  try {
+    const apiKey = "86E46058F8A835CCCCBE91FE"; // ← adapte ici
+    const url = `https://v6.exchangerate-api.com/v6/${apiKey}/latest/USD`; // base = USD
+    const response = await axios.get(url);
+
+    const dateChange = new Date().toISOString().split("T")[0]; // format YYYY-MM-DD
+    const tauxs = response.data.conversion_rates;
+
+    const [devises] = await db.promise().query("SELECT * FROM devise");
+    
+    for (const devise of devises) {
+      const codeISO = devise.codeISO;
+      const taux = tauxs[codeISO];
+
+      if (taux) {
+        const deviseId = devise.id;
+
+        // Vérifie si le taux existe déjà
+        const [rows] = await db
+          .promise()
+          .query("SELECT * FROM taux WHERE dateChange = ? AND deviseId = ?", [
+            dateChange,
+            deviseId,
+          ]);
+        
+        
+
+        if (rows.length === 0) {
+          // Insertion du taux (ex: tauxAchat = taux - 0.05, tauxVente = taux + 0.05)
+          const tauxAchat = taux - 0.05;
+          const tauxVente = taux + 0.05;
+
+          await db
+            .promise()
+            .query(
+              "INSERT INTO taux (dateChange, tauxAchat, tauxVente, deviseId,nom) VALUES (?, ?, ?, ?, ?)",
+              [dateChange, tauxAchat, tauxVente, deviseId,codeISO]
+            );
+
+          console.log(`➕ Taux ajouté pour ${codeISO}`);
+        } else {
+          console.log(`ℹ️ Taux déjà existant pour ${codeISO}`);
+        }
+      }
+    }
+  } catch (err) {
+    console.error("❌ Erreur lors de l'ajout des taux :", err.message);
+  }
 };
 
 //Ajouter les taux (avec vérification de doublon)
@@ -153,4 +206,5 @@ module.exports = {
   rechercherTauxParDate,
   getTauxParId,
   getTauxParDevise,
+  ajouterTauxDepuisAPI,
 };

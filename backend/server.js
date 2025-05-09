@@ -4,7 +4,12 @@ const cors = require("cors");
 const app = express();
 
 //Middleware
-app.use(cors());
+app.use(
+  cors({
+    origin: "http://localhost:5173", // ou le port de votre frontend Vite
+    credentials: true,
+  })
+);
 app.use(express.json());
 
 //Importation des routes 
@@ -25,6 +30,7 @@ app.use("/taux/", tauxRoute);
 app.use("/transaction/", transactionRoute);
 app.use("/utilisateur/", utilsateurRoute);
 
+
 ajouterDevisesDepuisAPI({ body: {} }, {
   status: () => ({ json: console.log }),
 }); // appel simulé sans requête HTTP
@@ -34,5 +40,5 @@ ajouterTauxDepuisAPI(); // nouvelle fonction pour les taux
 //Demmarage de l'application 
 const PORT = 2000 ;
 app.listen(PORT, () => {
-    console.info(`Serveur demarrer sur http://localhost:${PORT}/premierRoute/`);
+    console.info(`Serveur demarrer sur http://localhost:${PORT}/`);
 });

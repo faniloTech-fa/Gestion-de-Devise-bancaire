@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 
 export default function Footer() {
   return (
@@ -6,20 +7,29 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
         <div className="flex flex-col md:flex-row justify-between items-center">
           <p className="text-sm text-gray-500">
-            &copy; {new Date().getFullYear()} Système de Gestion de devise et de cour de changes d'une banque.
+            &copy; {new Date().getFullYear()} Système de Gestion de devise et de cours de changes d'une banque.
             Tous droits réservés.
           </p>
           <div className="mt-4 md:mt-0">
             <nav className="flex space-x-6">
-              <a href="#" className="text-sm text-gray-500 hover:text-gray-700">
+              <Link 
+                to="/confidentialite" 
+                className="text-sm text-gray-500 hover:text-gray-700 transition-colors"
+              >
                 Confidentialité
-              </a>
-              <a href="#" className="text-sm text-gray-500 hover:text-gray-700">
+              </Link>
+              <Link 
+                to="/utilisation" 
+                className="text-sm text-gray-500 hover:text-gray-700 transition-colors"
+              >
                 Conditions
-              </a>
-              <a href="#" className="text-sm text-gray-500 hover:text-gray-700">
+              </Link>
+              <Link 
+                to="/contact" 
+                className="text-sm text-gray-500 hover:text-gray-700 transition-colors"
+              >
                 Contact
-              </a>
+              </Link>
             </nav>
           </div>
         </div>

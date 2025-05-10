@@ -1,101 +1,137 @@
+
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import axios from "../../services/axiosConfig";
+import Spinner from "../../components/Spinner";
 
 const AjouterDevise = () => {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     codeISO: "",
     nom: "",
     symbole: "",
-    paysOuZone: "",
+    paysOuzone: ""
   });
 
-  const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
-
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+
+    // Validation simple
+    if (!formData.codeISO || !formData.nom || !formData.paysOuzone) {
+      toast.error("Veuillez remplir tous les champs obligatoires");
+      setLoading(false);
+      return;
+    }
+
     try {
-      await axios.post("/devise/ajouter", formData);
-      toast.success("Devise ajoutée avec succès !");
+      const response = await axios.post("/devise/ajouter", formData);
+      toast.success(response.data.message);
       navigate("/devises");
     } catch (error) {
-      console.error("Erreur lors de l'ajout de la devise :", error);
-      toast.error("Erreur lors de l'ajout de la devise");
+      console.error("Erreur lors de l'ajout de la devise:", error);
+      const errorMessage = error.response?.data?.error || "Une erreur est survenue";
+      toast.error(errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="max-w-2xl mx-auto p-6 bg-white rounded shadow">
-      <h2 className="text-2xl font-bold mb-6 text-gray-800">
-        Ajouter une Devise
-      </h2>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Code ISO
+    <div className="p-4 max-w-2xl mx-auto">
+      <h1 className="text-2xl font-bold text-gray-800 mb-6">Ajouter une nouvelle devise</h1>
+      
+      <form onSubmit={handleSubmit} className="bg-white shadow-md rounded px-8 pt-6 pb-8 mb-4">
+        <div className="mb-4">
+          <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="codeISO">
+            Code ISO <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
+            id="codeISO"
             name="codeISO"
             value={formData.codeISO}
             onChange={handleChange}
-            className="mt-1 p-2 block w-full border rounded"
-            required
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">Nom</label>
-          <input
-            type="text"
-            name="nom"
-            value={formData.nom}
-            onChange={handleChange}
-            className="mt-1 p-2 block w-full border rounded"
-            required
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Symbole
-          </label>
-          <input
-            type="text"
-            name="symbole"
-            value={formData.symbole}
-            onChange={handleChange}
-            className="mt-1 p-2 block w-full border rounded"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Pays ou Zone
-          </label>
-          <input
-            type="text"
-            name="paysOuZone"
-            value={formData.paysOuZone}
-            onChange={handleChange}
-            className="mt-1 p-2 block w-full border rounded"
+            className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+            placeholder="Ex: USD, EUR, XOF"
+            maxLength="3"
             required
           />
         </div>
 
-        <div className="flex justify-end">
+        <div className="mb-4">
+          <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="nom">
+            Nom de la devise <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="nom"
+            name="nom"
+            value={formData.nom}
+            onChange={handleChange}
+            className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+            placeholder="Ex: Dollar américain, Franc CFA"
+            required
+          />
+        </div>
+
+        <div className="mb-4">
+          <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="symbole">
+            Symbole
+          </label>
+          <input
+            type="text"
+            id="symbole"
+            name="symbole"
+            value={formData.symbole}
+            onChange={handleChange}
+            className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+            placeholder="Ex: $, €, CFA"
+            maxLength="5"
+          />
+        </div>
+
+        <div className="mb-6">
+          <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="paysOuzone">
+            Pays ou zone monétaire <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="paysOuzone"
+            name="paysOuzone"
+            value={formData.paysOuzone}
+            onChange={handleChange}
+            className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+            placeholder="Ex: États-Unis, Zone Euro, Afrique de l'Ouest"
+            required
+          />
+        </div>
+
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => navigate("/devises")}
+            className="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+            disabled={loading}
+          >
+            Annuler
+          </button>
           <button
             type="submit"
+            className="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
             disabled={loading}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
           >
-            {loading ? "Ajout en cours..." : "Ajouter"}
+            {loading ? <Spinner size="small" /> : "Enregistrer"}
           </button>
         </div>
       </form>

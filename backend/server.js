@@ -1,44 +1,60 @@
-//Importation des modules 
 const express = require("express");
 const cors = require("cors");
-const app = express();
+const db = require("./base/baseDevice");
+const deviseRoute = require("./routes/deviseRoute");
+const tauxRoute = require("./routes/tauxRoute");
+const transactionRoute = require("./routes/transactionRoute");
+const utilisateurRoute = require("./routes/utilisateurRoute");
+const { ajouterDevisesDepuisAPI } = require("./controllers/deviseController");
+const { ajouterTauxDepuisAPI } = require("./controllers/tauxController");
 
-//Middleware
+const app = express();
+const PORT = process.env.PORT || 2000;
+
 app.use(
   cors({
-    origin: "http://localhost:5173", // ou le port de votre frontend Vite
+    origin: process.env.FRONTEND_URL || "http://localhost:5173",
     credentials: true,
   })
 );
 app.use(express.json());
 
-//Importation des routes 
-const deviseRoute = require("./routes/deviseRoute");
-const tauxRoute = require("./routes/tauxRoute");
-const transactionRoute = require("./routes/transactionRoute");
-const utilsateurRoute = require("./routes/utilisateurRoute");
-const bodyParser = require("body-parser");
-const { ajouterDevisesDepuisAPI } = require("./controllers/deviseController");
-const { ajouterTauxDepuisAPI } = require("./controllers/tauxController");
-
-// Middleware pour traiter le corps de la requête
-app.use(bodyParser.json());
-
-//Utilisation des routes 
 app.use("/devise/", deviseRoute);
 app.use("/taux/", tauxRoute);
 app.use("/transaction/", transactionRoute);
-app.use("/utilisateur/", utilsateurRoute);
+app.use("/utilisateur/", utilisateurRoute);
 
+const reponseInitialisation = {
+  status: (statusCode) => ({
+    json: (payload) => {
+      const message = payload.message || payload.error || "Operation terminee";
+      console.info(`Initialisation (${statusCode}) : ${message}`);
+    },
+  }),
+};
 
-ajouterDevisesDepuisAPI({ body: {} }, {
-  status: () => ({ json: console.log }),
-}); // appel simulé sans requête HTTP
+const initialiserDonnees = async () => {
+  await ajouterDevisesDepuisAPI({ body: {} }, reponseInitialisation);
+  await ajouterTauxDepuisAPI();
+};
 
-ajouterTauxDepuisAPI(); // nouvelle fonction pour les taux
+const demarrerServeur = async () => {
+  app.listen(PORT, () => {
+    console.info(`Serveur demarre sur http://localhost:${PORT}/`);
+  });
 
-//Demmarage de l'application 
-const PORT = 2000 ;
-app.listen(PORT, () => {
-    console.info(`Serveur demarrer sur http://localhost:${PORT}/`);
-});
+  try {
+    await db.verifierConnexion();
+    console.info(
+      `Connexion a la base de donnees reussie (${db.configuration.host}:${db.configuration.port}/${db.configuration.database}).`
+    );
+    await initialiserDonnees();
+  } catch (erreur) {
+    console.error("Erreur de connexion a la base de donnees !", erreur.message);
+    console.error(
+      "Verifiez que MySQL est demarre et que la base 'devisedb' est importee depuis devisedb.sql."
+    );
+  }
+};
+
+demarrerServeur();

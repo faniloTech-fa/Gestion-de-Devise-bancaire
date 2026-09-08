@@ -22,28 +22,58 @@ const ListeTransactions = () => {
     // Récupérer le rôle de l'utilisateur connecté
     const tokenData = getTokenData();
     if (tokenData) {
-      setCurrentUserRole(tokenData.role);
+      setCurrentUserRole(tokenData.role?.toLowerCase());
     }
 
     const fetchData = async () => {
       try {
         console.log("Début du chargement des transactions...");
+
+        // Vérifier si l'utilisateur est un client
+        const isClient = tokenData?.role?.toLowerCase() === "client";
+
+        // Charger les transactions en fonction du rôle
+        const transactionsPromise = isClient
+          ? axios.get("/transaction/mes-transactions")
+          : axios.get("/transaction/liste");
+
         const [transactionsResponse, devisesResponse, utilisateursResponse] =
           await Promise.all([
-            axios.get("/transaction/liste"),
+            transactionsPromise,
             axios.get("/devise/liste"),
-            axios.get("/utilisateur/liste"),
+            isClient
+              ? Promise.resolve({ data: { utilisateurs: [] } })
+              : axios.get("/utilisateur/liste"),
           ]);
+
+        // Vérification spécifique pour les clients sans transactions
+        if (
+          isClient &&
+          (!transactionsResponse.data || transactionsResponse.data.length === 0)
+        ) {
+          toast.info("Vous n'avez pas encore effectué de transactions", {
+            autoClose: 5000,
+          });
+        }
 
         setTransactions(transactionsResponse.data || []);
         setDevises(devisesResponse.data?.devises || []);
         setUtilisateurs(utilisateursResponse.data?.utilisateurs || []);
-      } catch (error) {
-        console.error("Erreur de chargement:", error);
-        toast.error(`Erreur lors du chargement: ${error.message}`);
-      } finally {
-        setLoading(false);
-      }
+        } catch (error) {
+          console.error("Erreur de chargement:", error);
+
+          // Message d'erreur différent pour les clients
+          if (tokenData?.role?.toLowerCase() === "client") {
+            toast.info("Vous n'avez pas encore effectué de transactions", {
+              autoClose: 5000,
+            });
+          } else {
+            toast.error(`Erreur lors du chargement: ${error.message}`);
+          }
+        } finally {
+          setLoading(false);
+        }
+
     };
 
     fetchData();
@@ -59,8 +89,7 @@ const ListeTransactions = () => {
   };
 
   const formatMontant = (montant) => {
-    return new Intl.NumberFormat("fr-FR", {
-    }).format(montant);
+    return new Intl.NumberFormat("fr-FR", {}).format(montant);
   };
 
   const handleDelete = async (id) => {
@@ -81,7 +110,12 @@ const ListeTransactions = () => {
     try {
       setExportLoading((prev) => ({ ...prev, excel: true }));
 
-      const response = await axios.get("/transaction/exporterExcel", {
+      const endpoint =
+        currentUserRole === "client"
+          ? "/transaction/mes-transactions/excel"
+          : "/transaction/exporterExcel";
+
+      const response = await axios.get(endpoint, {
         responseType: "blob",
       });
 
@@ -108,27 +142,50 @@ const ListeTransactions = () => {
     try {
       setExportLoading((prev) => ({ ...prev, pdf: true }));
 
-      const iframe = document.createElement("iframe");
-      iframe.style.display = "none";
-      document.body.appendChild(iframe);
+      const endpoint =
+        currentUserRole === "client"
+          ? "/transaction/mes-transactions/pdf"
+          : "/transaction/ExporterPDF";
 
-      iframe.src = `${axios.defaults.baseURL}/transaction/ExporterPDF`;
+      // Récupérer le token pour l’Authorization header
+      const token = localStorage.getItem("token"); // ou ta méthode d’obtention du token
 
-      setTimeout(() => {
-        document.body.removeChild(iframe);
-        setExportLoading((prev) => ({ ...prev, pdf: false }));
-        toast.success("Export PDF généré avec succès");
-      }, 3000);
+      const response = await axios.get(endpoint, {
+        responseType: "blob", // Important pour recevoir un fichier PDF
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      // Créer un URL blob à partir des données reçues
+      const url = window.URL.createObjectURL(
+        new Blob([response.data], { type: "application/pdf" })
+      );
+
+      // Créer un lien invisible pour déclencher le téléchargement
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", "mes-transactions.pdf");
+      document.body.appendChild(link);
+      link.click();
+
+      // Nettoyage
+      link.parentNode.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success("Export PDF généré avec succès");
     } catch (error) {
       console.error("Erreur lors de l'export PDF:", error);
       toast.error("Erreur lors de la génération du fichier PDF");
+    } finally {
       setExportLoading((prev) => ({ ...prev, pdf: false }));
     }
   };
 
+
   // Fonction pour déterminer si les actions doivent être désactivées
   const shouldDisableActions = () => {
-    return currentUserRole === 'Client';
+    return currentUserRole === "client";
   };
 
   const columns = [
@@ -162,53 +219,61 @@ const ListeTransactions = () => {
       sortable: true,
       cell: (row) => formatMontant(row.montantConverti),
     },
-    {
-      name: "Utilisateur",
-      selector: (row) => row.utilisateur,
-      sortable: true,
-    },
+    ...(currentUserRole !== "client"
+      ? [
+          {
+            name: "Utilisateur",
+            selector: (row) => row.utilisateur || row.nomUtilisateur,
+            sortable: true,
+          },
+        ]
+      : []),
     {
       name: "Date",
       selector: (row) => new Date(row.dateTransaction).toLocaleDateString(),
       sortable: true,
     },
-    {
-      name: "Actions",
-      cell: (row) => (
-        <div className="flex space-x-2">
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate(`/transactions/modifier/${row.id}`);
-            }}
-            disabled={shouldDisableActions()}
-            className={`px-2 py-1 rounded text-sm ${
-              shouldDisableActions()
-                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                : 'bg-yellow-500 text-white hover:bg-yellow-600'
-            }`}
-          >
-            Modifier
-          </button>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              handleDelete(row.id);
-            }}
-            disabled={shouldDisableActions()}
-            className={`px-2 py-1 rounded text-sm ${
-              shouldDisableActions()
-                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                : 'bg-red-500 text-white hover:bg-red-600'
-            }`}
-          >
-            Supprimer
-          </button>
-        </div>
-      ),
-      ignoreRowClick: true,
-      allowOverflow: true,
-    },
+    ...(currentUserRole !== "client"
+      ? [
+          {
+            name: "Actions",
+            cell: (row) => (
+              <div className="flex space-x-2">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/transactions/modifier/${row.id}`);
+                  }}
+                  disabled={shouldDisableActions()}
+                  className={`px-2 py-1 rounded text-sm ${
+                    shouldDisableActions()
+                      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                      : "bg-yellow-500 text-white hover:bg-yellow-600"
+                  }`}
+                >
+                  Modifier
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDelete(row.id);
+                  }}
+                  disabled={shouldDisableActions()}
+                  className={`px-2 py-1 rounded text-sm ${
+                    shouldDisableActions()
+                      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                      : "bg-red-500 text-white hover:bg-red-600"
+                  }`}
+                >
+                  Supprimer
+                </button>
+              </div>
+            ),
+            ignoreRowClick: true,
+            allowOverflow: true,
+          },
+        ]
+      : []),
   ];
 
   if (loading) return <Spinner />;
@@ -217,21 +282,24 @@ const ListeTransactions = () => {
     <div className="p-4">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-gray-800">
-          Liste des Transactions
+          {currentUserRole === "client"
+            ? "Mes Transactions"
+            : "Liste des Transactions"}
         </h1>
         <div className="flex space-x-2">
-          <button
-            onClick={() => navigate("/transactions/ajouter")}
-            className={`px-4 py-2 rounded transition-colors bg-green-500 text-white hover:bg-green-600'
-            }`}
-          >
-            Nouvelle transaction
-          </button>
+          {
+            <button
+              onClick={() => navigate("/transactions/ajouter")}
+              className="px-4 py-2 rounded transition-colors bg-green-500 text-white hover:bg-green-600"
+            >
+              Nouvelle transaction
+            </button>
+          }
           <button
             onClick={handleExportExcel}
             disabled={exportLoading.excel}
             className={`px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center ${
-              exportLoading.excel ? 'opacity-50' : ''
+              exportLoading.excel ? "opacity-50" : ""
             }`}
           >
             {exportLoading.excel ? (
@@ -266,7 +334,7 @@ const ListeTransactions = () => {
             onClick={handleExportPDF}
             disabled={exportLoading.pdf}
             className={`px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center ${
-              exportLoading.pdf ? 'opacity-50' : ''
+              exportLoading.pdf ? "opacity-50" : ""
             }`}
           >
             {exportLoading.pdf ? (
@@ -313,12 +381,16 @@ const ListeTransactions = () => {
         paginationPerPage={10}
         paginationRowsPerPageOptions={[10, 25, 50, 100]}
         searchable
-        searchPlaceholder="Rechercher par client, devise ou date..."
+        searchPlaceholder={
+          currentUserRole === "client"
+            ? "Rechercher par devise ou date..."
+            : "Rechercher par client, devise ou date..."
+        }
         noDataComponent={
           <div className="p-4 text-center text-gray-500">
-            {transactions.length === 0
-              ? "Aucune transaction trouvée"
-              : "Chargement..."}
+            {currentUserRole === "client"
+              ? "Vous n'avez pas encore effectué de transactions"
+              : "Aucune transaction trouvée"}
           </div>
         }
         striped
@@ -328,4 +400,5 @@ const ListeTransactions = () => {
     </div>
   );
 };
+
 export default ListeTransactions;

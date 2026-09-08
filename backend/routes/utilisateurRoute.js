@@ -15,7 +15,8 @@ router.delete("/supprimer/:id", verifierToken, verifierRole("Administrateur"), u
 router.put("/modifier/:id", verifierToken, verifierRole("Administrateur"), utilisateurController.updateUtilisateur);
 router.post("/login",utilisateurController.login);  // POST /login pour se connecter
 router.post("/logout", utilisateurController.logout); // POST /logout pour se déconnecter
-
+// Dans vos routes utilisateur
+router.get("/:id", verifierToken, utilisateurController.getUtilisateurByIdName);
 
 //Exporter les routes
 module.exports = router;

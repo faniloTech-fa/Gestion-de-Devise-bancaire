@@ -1,31 +1,40 @@
 import React, { useState, useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { 
-  HomeIcon, 
+import {
+  HomeIcon,
   CurrencyDollarIcon,
   CurrencyEuroIcon,
   ChartBarIcon,
   UserIcon,
   ArrowLeftOnRectangleIcon,
   XMarkIcon,
-  Bars3Icon
+  Bars3Icon,
 } from "@heroicons/react/24/outline";
 import { logout } from "../services/authService";
 import { toast } from "react-toastify";
+import { getTokenData } from "../routes/authUtils"; // Importez la fonction pour récupérer les données du token
 
-const navItems = [
+const navItems = (isClient) => [
   { to: "/", name: "Accueil", icon: HomeIcon, exact: true },
   { to: "/transactions", name: "Transactions", icon: CurrencyDollarIcon },
   { to: "/devises", name: "Devises", icon: CurrencyEuroIcon },
   { to: "/taux", name: "Taux", icon: ChartBarIcon },
-  { to: "/utilisateurs", name: "Utilisateurs", icon: UserIcon },
+  // On ne montre le lien Utilisateurs que si l'utilisateur n'est pas un Client
+  ...(!isClient
+    ? [{ to: "/utilisateurs", name: "Utilisateurs", icon: UserIcon }]
+    : []),
 ];
 
 export default function Sidebar({ isSidebarOpen, toggleSidebar }) {
   const navigate = useNavigate();
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
+    // Récupérer le rôle de l'utilisateur au montage du composant
+    const tokenData = getTokenData();
+    setIsClient(tokenData?.role?.toLowerCase() === "client");
+
     const handleResize = () => {
       setIsMobile(window.innerWidth < 768);
     };
@@ -81,9 +90,9 @@ export default function Sidebar({ isSidebarOpen, toggleSidebar }) {
             <span>Tableau De Bord</span>
           </h2>
         </div>
-        
+
         <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-          {navItems.map((item) => (
+          {navItems(isClient).map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -102,7 +111,7 @@ export default function Sidebar({ isSidebarOpen, toggleSidebar }) {
             </NavLink>
           ))}
         </nav>
-        
+
         <div className="p-4 border-t border-gray-700">
           <button
             onClick={handleLogout}
@@ -112,7 +121,7 @@ export default function Sidebar({ isSidebarOpen, toggleSidebar }) {
             <span>Déconnexion</span>
           </button>
         </div>
-        
+
         <div className="p-4 border-t border-gray-700 text-sm text-gray-400">
           Version 1.0.0
         </div>

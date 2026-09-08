@@ -56,14 +56,14 @@ const ajouterTauxDepuisAPI = async () => {
               [dateChange, tauxAchat, tauxVente, deviseId,codeISO]
             );
 
-          console.log(`➕ Taux ajouté pour ${codeISO}`);
+          console.log(`Taux ajoute pour ${codeISO}`);
         } else {
-          console.log(`ℹ️ Taux déjà existant pour ${codeISO}`);
+          console.log(`Taux deja existant pour ${codeISO}`);
         }
       }
     }
   } catch (err) {
-    console.error("❌ Erreur lors de l'ajout des taux :", err.message);
+    console.error("Erreur lors de l'ajout des taux :", err.message);
   }
 };
 

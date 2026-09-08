@@ -49,12 +49,10 @@ const createUtilisateur = async (requette, reponse) => {
             .json({ error: "Erreur serveur lors de la création." });
         }
 
-        reponse
-          .status(201)
-          .json({
-            message: "Utilisateur créé avec succès.",
-            utilisateurId: resultInsert.insertId,
-          });
+        reponse.status(201).json({
+          message: "Utilisateur créé avec succès.",
+          utilisateurId: resultInsert.insertId,
+        });
       }
     );
   });
@@ -82,45 +80,110 @@ const getUtilisateurById = (requette, reponse) => {
   });
 };
 
-//Modifier un utilisateur
+// Dans utilisateurController.js
+const getUtilisateurByIdName = (req, res) => {
+  const { id } = req.params;
+  
+  db.query("SELECT nom, role FROM utilisateur WHERE id = ?", [id], (err, results) => {
+    if (err) {
+      return res.status(500).json({ error: "Erreur de base de données" });
+    }
+    if (results.length === 0) {
+      return res.status(404).json({ error: "Utilisateur non trouvé" });
+    }
+    res.json(results[0]);
+  });
+};
+
+// //Modifier un utilisateur
+// const updateUtilisateur = async (requette, reponse) => {
+//   const id = requette.params.id;
+//   const { nom, email, motDePasse, role } = requette.body;
+
+//   try {
+//     // Hachage du mot de passe
+//     const motDePasseHache = await bcrypt.hash(motDePasse, 10);
+
+//     const sql = `
+//       UPDATE utilisateur
+//       SET nom = ?, email = ?, motDePasse = ?, role = ?
+//       WHERE id = ?
+//     `;
+
+//     db.query(
+//       sql,
+//       [nom, email, motDePasseHache, role, id],
+//       (erreur, resultat) => {
+//         if (erreur) {
+//           console.error(
+//             "Erreur lors de la mise à jour de l'utilisateur :",
+//             erreur
+//           );
+//           return reponse.status(500).json({ error: "Erreur serveur." });
+//         }
+
+//         if (resultat.affectedRows === 0) {
+//           return reponse.status(404).json({ error: "Utilisateur non trouvé." });
+//         }
+
+//         reponse
+//           .status(200)
+//           .json({ message: "Utilisateur mis à jour avec succès." });
+//       }
+//     );
+//   } catch (err) {
+//     console.error("Erreur lors du hachage du mot de passe :", err);
+//     return reponse.status(500).json({ error: "Erreur de hachage." });
+//   }
+// };
+
 const updateUtilisateur = async (requette, reponse) => {
   const id = requette.params.id;
   const { nom, email, motDePasse, role } = requette.body;
 
   try {
-    // Hachage du mot de passe
-    const motDePasseHache = await bcrypt.hash(motDePasse, 10);
+    let sql;
+    let params;
 
-    const sql = `
-      UPDATE utilisateur
-      SET nom = ?, email = ?, motDePasse = ?, role = ?
-      WHERE id = ?
-    `;
+    if (motDePasse) {
+      // Si mot de passe fourni, on le hache et on met à jour
+      const motDePasseHache = await bcrypt.hash(motDePasse, 10);
+      sql = `
+        UPDATE utilisateur
+        SET nom = ?, email = ?, motDePasse = ?, role = ?
+        WHERE id = ?
+      `;
+      params = [nom, email, motDePasseHache, role, id];
+    } else {
+      // Si pas de mot de passe fourni, on ne met pas à jour le mot de passe
+      sql = `
+        UPDATE utilisateur
+        SET nom = ?, email = ?, role = ?
+        WHERE id = ?
+      `;
+      params = [nom, email, role, id];
+    }
 
-    db.query(
-      sql,
-      [nom, email, motDePasseHache, role, id],
-      (erreur, resultat) => {
-        if (erreur) {
-          console.error(
-            "Erreur lors de la mise à jour de l'utilisateur :",
-            erreur
-          );
-          return reponse.status(500).json({ error: "Erreur serveur." });
-        }
-
-        if (resultat.affectedRows === 0) {
-          return reponse.status(404).json({ error: "Utilisateur non trouvé." });
-        }
-
-        reponse
-          .status(200)
-          .json({ message: "Utilisateur mis à jour avec succès." });
+    db.query(sql, params, (erreur, resultat) => {
+      if (erreur) {
+        console.error(
+          "Erreur lors de la mise à jour de l'utilisateur :",
+          erreur
+        );
+        return reponse.status(500).json({ error: "Erreur serveur." });
       }
-    );
+
+      if (resultat.affectedRows === 0) {
+        return reponse.status(404).json({ error: "Utilisateur non trouvé." });
+      }
+
+      reponse
+        .status(200)
+        .json({ message: "Utilisateur mis à jour avec succès." });
+    });
   } catch (err) {
-    console.error("Erreur lors du hachage du mot de passe :", err);
-    return reponse.status(500).json({ error: "Erreur de hachage." });
+    console.error("Erreur lors du traitement :", err);
+    return reponse.status(500).json({ error: "Erreur de traitement." });
   }
 };
 //Recherche d'utilisateurs
@@ -189,7 +252,7 @@ const login = (req, res) => {
 
     const utilisateur = resultats[0];
 
-    // ✅ Ne pas hacher à nouveau, comparer directement
+    //Ne pas hacher à nouveau, comparer directement
     const motDePasseValide = await bcrypt.compare(
       motDePasse,
       utilisateur.motDePasse
@@ -221,7 +284,6 @@ const logout = (req, res) => {
   res.status(200).json({ message: "Déconnexion réussie." });
 };
 
-
 //Exportation
 module.exports = {
   getUtilisateur,
@@ -232,4 +294,5 @@ module.exports = {
   searchUtilisateurs,
   supprimerUtilisateur,
   logout,
+  getUtilisateurByIdName,
 };

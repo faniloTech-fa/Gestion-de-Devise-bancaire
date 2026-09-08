@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { login } from "../services/authService";
 import LoadingSpinner from "../components/Spinner";
+import bankBackground from "../assets/pexels-pixabay-210574.jpg"; 
 
 const LoginPage = () => {
   const [email, setEmail] = useState("");
@@ -20,11 +21,11 @@ const LoginPage = () => {
       navigate("/");
     } catch (error) {
       let errorMessage = "Échec de la connexion";
-      
+
       if (error.response) {
         errorMessage = error.response.data.error || errorMessage;
       }
-      
+
       toast.error(errorMessage, {
         autoClose: 5000,
       });
@@ -34,15 +35,39 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="w-full max-w-md p-8 space-y-8 bg-white rounded-lg shadow-md">
+    <div
+      className="min-h-screen flex items-center justify-center"
+      style={{
+        backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url(${bankBackground})`,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+      }}
+    >
+      <div className="w-full max-w-md p-8 space-y-8 bg-white rounded-lg shadow-md mx-4">
         <div className="text-center">
+          <div className="flex justify-center mb-4">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-12 w-12 text-blue-600"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"
+              />
+            </svg>
+          </div>
           <h2 className="text-3xl font-extrabold text-gray-900">Connexion</h2>
           <p className="mt-2 text-sm text-gray-600">
-            Veuillez entrer vos identifiants
+            Système de Gestion de Devise et Cours de Change
           </p>
         </div>
-        
+
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="rounded-md shadow-sm space-y-4">
             <div>
@@ -95,6 +120,18 @@ const LoginPage = () => {
             </button>
           </div>
         </form>
+
+        <div className="text-center">
+          <p className="text-sm text-gray-600">
+            Vous n'avez pas de compte ?{" "}
+            <Link
+              to="/inscription"
+              className="font-medium text-blue-600 hover:text-blue-500"
+            >
+              Créer un compte client
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

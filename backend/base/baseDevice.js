@@ -1,22 +1,34 @@
-//Importation du driver mysql2
 const mysql = require("mysql2");
 
-//Creation de la connection à la base 
-const db = mysql.createConnection({
-    host : "localhost",
-    user : "root",
-    password : "",
-    database : "devisedb"     
-});
+const configuration = {
+  host: process.env.DB_HOST || "127.0.0.1",
+  port: Number(process.env.DB_PORT) || 3306,
+  user: process.env.DB_USER || "root",
+  password: process.env.DB_PASSWORD || "",
+  database: process.env.DB_NAME || "devisedb",
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0,
+};
 
-//Connexion 
-db.connect((erreur) => {
-    if(erreur){
-        console.error("Erreur de connexion à la base de donnée !",erreur);
-    }else{
-        console.info("connexion à la base de donnée reussie !");
-    }
-});
+// Pool de connexions pour Express: evite l'etat "connection is closed".
+const db = mysql.createPool(configuration);
 
-//Exportation 
-module.exports = db ;
+const verifierConnexion = async () => {
+  const connexion = await db.promise().getConnection();
+  try {
+    await connexion.ping();
+  } finally {
+    connexion.release();
+  }
+};
+
+db.verifierConnexion = verifierConnexion;
+db.configuration = {
+  host: configuration.host,
+  port: configuration.port,
+  user: configuration.user,
+  database: configuration.database,
+};
+
+module.exports = db;
